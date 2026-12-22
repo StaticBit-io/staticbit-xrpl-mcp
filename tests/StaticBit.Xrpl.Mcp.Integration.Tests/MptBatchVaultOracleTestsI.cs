@@ -110,8 +110,7 @@ public class MptBatchVaultOracleTestsI
         VaultTools tool = new VaultTools(_preparer!);
         PreparedTransaction prep = await tool.VaultCreatePrepareAsync(
             network: "testnet", account: Funded,
-            assetCurrency: "XRP", assetIssuer: null,
-            amountValue: "1000000");
+            assetCurrency: "XRP", assetIssuer: null);
         PrepareSmokeAssert.Standard(prep, "VaultCreate", "VaultCreate");
     }
 

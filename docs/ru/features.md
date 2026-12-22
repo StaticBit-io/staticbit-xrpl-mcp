@@ -30,7 +30,7 @@
 - `xrpl_signer_list_set_prepare` — `SignerListSet` (для multi-sign).
 - `xrpl_signer_list_status` — helper поверх `account_objects(type=SignerList)`: возвращает `{quorum, totalAvailableWeight, signers[]}`; принимает `alreadySignedAccountsCsv` и считает `collectedWeight` + `deltaToQuorum` + `quorumReached`.
 - `xrpl_deposit_preauth_prepare` — `DepositPreauth` (whitelist отправителей), включая XLS-70 credential-based вариант: `authorizeCredentialsJson` / `unauthorizeCredentialsJson` (массивы `{issuer, credentialType-hex}`, 1-8 entries, mutually exclusive с авторизацией по адресу).
-- `xrpl_account_delete_prepare` — `AccountDelete`. Pre-flight расширен в `xrpl_tx_preflight`: проверяет `account_objects(deletion_blockers_only=true)` (если есть блокеры — `feasible=false` + список типов), и правило `currentLedger ≥ account.Sequence + 256` (если не выполнено — сообщает сколько ledger'ов осталось ждать).
+- `xrpl_account_delete_prepare` — `AccountDelete`. Pre-flight расширен в `xrpl_tx_preflight`: ищет в `account_objects` объекты, мешающие удалению, включая `Loan`, `LoanBroker` и `AMM` (если такой есть — `feasible=false` + его тип), и правило `currentLedger ≥ account.Sequence + 256` (если не выполнено — сообщает сколько ledger'ов осталось ждать).
 
 ### 1.2. NFT (XLS-20)
 
@@ -115,7 +115,7 @@
 
 DeFi-vault примитив: owner создаёт vault с одним asset (XRP / IOU / MPT), депозиторы получают shares-MPT (auto-issued от pseudo-account), withdrawals подчиняются `WithdrawalPolicy` (uint код). Опционально приватный (требует credentialed access из PermissionedDomain) и/или с non-transferable shares.
 
-- `xrpl_vault_create_prepare` — создание. Параметры: `assetCurrency`/`assetIssuer`, `amountValue` (initial deposit), опциональные `assetsMaximum` (STNumber), `metadataHex` (для share-MPT, ≤2048 hex), `dataHex` (≤512 hex), `domainId`, `withdrawalPolicy`, `scale` (0..18), `isPrivate` / `sharesNonTransferable` (creation-time только). Композитные флаги: `tfVaultPrivate=0x10000` + `tfVaultShareNonTransferable=0x20000`.
+- `xrpl_vault_create_prepare` — создание. Параметры: `assetCurrency`/`assetIssuer`, опциональные `assetsMaximum` (STNumber), `metadataHex` (для share-MPT, ≤2048 hex), `dataHex` (≤512 hex), `domainId`, `withdrawalPolicy`, `scale` (0..18), `isPrivate` / `sharesNonTransferable` (creation-time только). Vault создаётся пустым, пополняется через `xrpl_vault_deposit_prepare`. Композитные флаги: `tfVaultPrivate=0x10000` + `tfVaultShareNonTransferable=0x20000`.
 - `xrpl_vault_set_prepare` — modify (Data / AssetsMaximum / DomainID). Минимум одно поле. Пустой `domainId=""` очищает.
 - `xrpl_vault_delete_prepare` — только пустой vault (AssetsTotal=0).
 - `xrpl_vault_deposit_prepare` — депозит asset, получение shares-MPT.

@@ -204,8 +204,29 @@ public sealed class SignTools
             _audit.LogDecryptFail(name, ex.GetType().Name);
             throw;
         }
-        return XrplWallet.FromSeed(seed, masterAddress: null, algorithm: meta.Algorithm);
+        return RestoreSeedWallet(seed, meta);
     }
+
+    /// <summary>
+    /// Derives the wallet whose public key was recorded at import. An SDK before 11.20 took the curve from the
+    /// seed's prefix and ignored the requested algorithm, while the keystore recorded the requested one. For such
+    /// an entry the recorded algorithm now gives another account, so the prefix decides.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Neither derivation gives the recorded public key.</exception>
+    internal static XrplWallet RestoreSeedWallet(string seed, WalletMetadata meta)
+    {
+        XrplWallet wallet = XrplWallet.FromSeed(seed, masterAddress: null, algorithm: meta.Algorithm);
+        if (HasRecordedKey(wallet, meta)) return wallet;
+
+        wallet = XrplWallet.FromSeed(seed);
+        if (HasRecordedKey(wallet, meta)) return wallet;
+
+        throw new InvalidOperationException(
+            $"Wallet '{meta.Name}': the stored seed does not give the recorded public key {meta.PublicKey}. Refusing to sign.");
+    }
+
+    private static bool HasRecordedKey(XrplWallet wallet, WalletMetadata meta) =>
+        string.Equals(wallet.PublicKey, meta.PublicKey, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Audit log records the index only for HD wallets — leaves null for

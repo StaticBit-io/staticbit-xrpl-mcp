@@ -52,10 +52,17 @@ public sealed class WalletTools
     public object ImportSeed(
         [Description("Wallet alias.")] string name,
         [Description("XRPL seed — typically starts with 'sEd' or 'sn'.")] string seed,
-        [Description("Optional algorithm override. If omitted the SDK infers it from the seed prefix.")] string? algorithm = null)
+        [Description("Optional algorithm override: 'ed25519' or 'secp256k1'. If omitted it is inferred from the seed prefix. An algorithm other than the prefix's gives a different address.")] string? algorithm = null)
     {
         EnsureFreeName(name);
         if (string.IsNullOrWhiteSpace(seed)) throw new ArgumentException("Seed is empty.", nameof(seed));
+
+        // The SDK treats every value other than exactly "ed25519" as secp256k1, so a typo would import another account.
+        algorithm = string.IsNullOrWhiteSpace(algorithm) ? null : algorithm.Trim().ToLowerInvariant();
+        if (algorithm is not (null or "ed25519" or "secp256k1"))
+        {
+            throw new ArgumentException($"Unknown algorithm '{algorithm}'. Use 'ed25519' or 'secp256k1'.", nameof(algorithm));
+        }
 
         XrplWallet wallet = XrplWallet.FromSeed(seed.Trim(), masterAddress: null, algorithm: algorithm);
         return PersistSeedAndDescribe(name, wallet, ResolveAlgorithm(algorithm, wallet));

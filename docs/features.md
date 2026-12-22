@@ -31,7 +31,7 @@ Each listed tool returns a **PreparedTransaction** — autofilled unsigned blob 
 - `xrpl_signer_list_set_prepare` — `SignerListSet` (for multi-sign).
 - `xrpl_signer_list_status` — helper on top of `account_objects(type=SignerList)`: returns `{quorum, totalAvailableWeight, signers[]}`; accepts `alreadySignedAccountsCsv` and computes `collectedWeight` + `deltaToQuorum` + `quorumReached`.
 - `xrpl_deposit_preauth_prepare` — `DepositPreauth` (sender whitelist), including the XLS-70 credential-based variant: `authorizeCredentialsJson` / `unauthorizeCredentialsJson` (arrays of `{issuer, credentialType-hex}`, 1–8 entries, mutually exclusive with address-based authorization).
-- `xrpl_account_delete_prepare` — `AccountDelete`. Pre-flight is extended inside `xrpl_tx_preflight`: checks `account_objects(deletion_blockers_only=true)` (when blockers exist → `feasible=false` + their types), and the rule `currentLedger ≥ account.Sequence + 256` (reports how many ledgers left to wait when not met).
+- `xrpl_account_delete_prepare` — `AccountDelete`. Pre-flight is extended inside `xrpl_tx_preflight`: checks `account_objects` for objects that block deletion, including `Loan`, `LoanBroker` and `AMM` (when one exists → `feasible=false` + its type), and the rule `currentLedger ≥ account.Sequence + 256` (reports how many ledgers left to wait when not met).
 
 ### 1.2. NFT (XLS-20)
 
@@ -116,7 +116,7 @@ Related bundle for controlled issuance and on-chain identity. Stitches together 
 
 A DeFi vault primitive: the owner creates a vault with a single asset (XRP / IOU / MPT), depositors receive shares-MPT (auto-issued from the pseudo-account), withdrawals follow `WithdrawalPolicy` (uint code). Optionally private (requires credentialled access via PermissionedDomain) and/or with non-transferable shares.
 
-- `xrpl_vault_create_prepare` — create. Parameters: `assetCurrency`/`assetIssuer`, `amountValue` (initial deposit); optional `assetsMaximum` (STNumber), `metadataHex` (for share-MPT, ≤2048 hex), `dataHex` (≤512 hex), `domainId`, `withdrawalPolicy`, `scale` (0..18), `isPrivate` / `sharesNonTransferable` (creation-time only). Composite flags: `tfVaultPrivate=0x10000` + `tfVaultShareNonTransferable=0x20000`.
+- `xrpl_vault_create_prepare` — create. Parameters: `assetCurrency`/`assetIssuer`; optional `assetsMaximum` (STNumber), `metadataHex` (for share-MPT, ≤2048 hex), `dataHex` (≤512 hex), `domainId`, `withdrawalPolicy`, `scale` (0..18), `isPrivate` / `sharesNonTransferable` (creation-time only). The vault starts empty; fund it with `xrpl_vault_deposit_prepare`. Composite flags: `tfVaultPrivate=0x10000` + `tfVaultShareNonTransferable=0x20000`.
 - `xrpl_vault_set_prepare` — modify (Data / AssetsMaximum / DomainID). At least one field required. Empty `domainId=""` clears it.
 - `xrpl_vault_delete_prepare` — empty vault only (AssetsTotal=0).
 - `xrpl_vault_deposit_prepare` — deposit asset, receive shares-MPT.

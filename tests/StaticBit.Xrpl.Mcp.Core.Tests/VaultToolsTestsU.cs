@@ -37,6 +37,32 @@ public class VaultToolsTestsU
         Assert.Throws<ArgumentException>(() => VaultTools.ValidateVaultId(new string('Z', 64)));
     }
 
+    // --- ParseNumber ---
+
+    [TestMethod]
+    [DataRow("1000000", "1000000")]
+    [DataRow(" 1.5 ", "1.5")]
+    public void TestU_ParseNumber_KeepsTheValue(string value, string expected)
+    {
+        Assert.AreEqual(expected, VaultTools.ParseNumber(value, "x")!.Value.ToString());
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow(" ")]
+    public void TestU_ParseNumber_Omitted_IsNull(string? value)
+    {
+        Assert.IsNull(VaultTools.ParseNumber(value, "x"));
+    }
+
+    [TestMethod]
+    [DataRow("abc")]
+    [DataRow("9223372036854775895")] // the ledger would round it
+    public void TestU_ParseNumber_NotExact_Throws(string value)
+    {
+        Assert.ThrowsExactly<ArgumentException>(() => VaultTools.ParseNumber(value, "x"));
+    }
+
     // --- BuildInitialAmount ---
 
     [TestMethod]

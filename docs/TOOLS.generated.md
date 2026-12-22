@@ -1488,14 +1488,13 @@ Prepares an UNSIGNED VaultClawback (XLS-65). Asset issuer claws back vault-depos
 
 <sub>Source: `src/StaticBit.Xrpl.Mcp.Core/Tools/VaultTools.cs`</sub>
 
-Prepares an UNSIGNED VaultCreate (XLS-65). Creates a new pooled-asset vault owned by 'account'. The vault auto-issues an MPT representing pool shares. assetCurrency='XRP' (with empty issuer) for an XRP vault, otherwise 3-char/40-hex currency code + issuer. amountValue is the initial deposit (decimal string in vault-asset units). 'assetsMaximum' is an STNumber decimal string cap (omit for no cap). 'metadataHex' is for the share MPT (≤2048 hex chars). 'dataHex' is arbitrary blob (≤512 hex chars = 256 bytes). Set 'isPrivate=true' to require domain-credentialed access (set only at creation). Set 'sharesNonTransferable=true' to lock shares to depositors (set only at creation). 'withdrawalPolicy' (uint) selects the strategy (e.g. 1=FirstComeFirstServed); 'scale' (uint) controls share decimal precision.
+Prepares an UNSIGNED VaultCreate (XLS-65). Creates a new pooled-asset vault owned by 'account'. The vault auto-issues an MPT representing pool shares. assetCurrency='XRP' (with empty issuer) for an XRP vault, otherwise 3-char/40-hex currency code + issuer. The vault starts empty: fund it with xrpl_vault_deposit_prepare once it is created. 'assetsMaximum' is an STNumber decimal string cap (omit for no cap). 'metadataHex' is for the share MPT (≤2048 hex chars). 'dataHex' is arbitrary blob (≤512 hex chars = 256 bytes). Set 'isPrivate=true' to require domain-credentialed access (set only at creation). Set 'sharesNonTransferable=true' to lock shares to depositors (set only at creation). 'withdrawalPolicy' (uint) selects the strategy (e.g. 1=FirstComeFirstServed); 'scale' (uint) controls share decimal precision.
 
 | Param | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `network` | `string` | **yes** | — |  |
 | `account` | `string` | **yes** | — | Owner account of the new vault. |
 | `assetCurrency` | `string` | **yes** | — | Vault asset currency code ('XRP', 3-char, or 40-hex). |
-| `amountValue` | `string` | **yes** | — | Initial deposit as a decimal string in vault-asset units. For XRP pass drops as a decimal string. |
 | `assetIssuer` | `string?` | no | `null` | Vault asset issuer. Required for tokens; omit it when assetCurrency is 'XRP'. |
 | `assetsMaximum` | `string?` | no | `null` | Optional max total assets (STNumber decimal string). Omit for uncapped. |
 | `metadataHex` | `string?` | no | `null` | Optional hex-encoded metadata for the share MPT (≤2048 hex chars = 1024 bytes). |
@@ -1844,7 +1843,7 @@ Imports an existing XRPL seed string (e.g. 'sEd...' for Ed25519, 'sn...' for sec
 |---|---|---|---|---|
 | `name` | `string` | **yes** | — | Wallet alias. |
 | `seed` | `string` | **yes** | — | XRPL seed — typically starts with 'sEd' or 'sn'. |
-| `algorithm` | `string?` | no | `null` | Optional algorithm override. If omitted the SDK infers it from the seed prefix. |
+| `algorithm` | `string?` | no | `null` | Optional algorithm override: 'ed25519' or 'secp256k1'. If omitted it is inferred from the seed prefix. An algorithm other than the prefix's gives a different address. |
 
 ### `xrpl_wallet_import_text`
 

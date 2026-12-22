@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using StaticBit.Xrpl.Mcp.Core.Tools;
-using Xrpl.Models.Ledger;
+using Xrpl.Models.Transactions;
 
 namespace StaticBit.Xrpl.Mcp.Core.Tests;
 
@@ -60,12 +60,12 @@ public class AmmManagementToolsTestsU
     [TestMethod]
     public void TestU_ParseAuthAccounts_Valid()
     {
-        List<AuthAccount>? result = AmmManagementTools.ParseAuthAccounts(
+        List<AuthAccountWrapper>? result = AmmManagementTools.ParseAuthAccounts(
             "[\"rAlice\",\"rBob\",\"rCarol\",\"rDave\"]", "rSender");
         Assert.IsNotNull(result);
         Assert.HasCount(4, result);
-        Assert.AreEqual("rAlice", result[0].Account);
-        Assert.AreEqual("rDave", result[3].Account);
+        Assert.AreEqual("rAlice", result[0].AuthAccount.Account);
+        Assert.AreEqual("rDave", result[3].AuthAccount.Account);
     }
 
     // --- AMMCreate / AMMVote: tradingFee bounds ---
