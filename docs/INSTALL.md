@@ -401,8 +401,10 @@ Copy-Item "$env:USERPROFILE\.staticbit-xrpl-signer\keystore.json" "<somewhere-in
 2. Delete `~/.staticbit-xrpl-signer/keystore.json`.
 3. Set the new `XRPL_SIGNER_PASSPHRASE`.
 4. Restart Claude Code.
-5. Re-import every seed (`xrpl_wallet_import_seed`), passing the saved `algorithm`. Compare the returned address with the saved one. If they differ, the entry was imported by an older signer that ignored `algorithm`: remove it and import the seed again without `algorithm`.
+5. Re-import every seed (`xrpl_wallet_import_seed`), passing the saved `algorithm` (leave it out if it is neither `ed25519` nor `secp256k1`). Compare the returned address with the saved one. If they differ, the entry was imported by an older signer that ignored `algorithm`: remove it and import the seed again without `algorithm`.
 6. Once every address matches, erase the temporary seed list and the copy of the old keystore.
+
+> **Do not go back to `xrpl-signer` 0.5.0 or older** if you imported a seed with an `algorithm` that differs from its prefix (`sEd…` is `ed25519`, other seeds are `secp256k1`). The old signer lists such a wallet but signs with the key of another address.
 
 ### 11.5 Cloud access — there's no bearer to rotate
 
