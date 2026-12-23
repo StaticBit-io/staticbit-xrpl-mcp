@@ -8,7 +8,6 @@ on:
         required: true
         type: choice
         options:
-          - xrpl-cloud
           - xrpl-local
           - xrpl-signer
       bump:

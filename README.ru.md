@@ -2,11 +2,11 @@
 
 # staticbit-xrpl-mcp
 
-XRPL toolkit for Claude Code — **исходники + три плагина в одном репо**. Содержит:
+XRPL toolkit for Claude Code — **исходники + два плагина в одном репо**. Содержит:
 
 - **C# / .NET 10 server** для XRP Ledger (cloud deploy + local stdio в одном бинаре).
 - **Offline stdio signer** с encrypted keystore (PBKDF2 + AES-256-GCM).
-- **Три плагина** для Claude Code в виде marketplace в этом же репо.
+- **Два плагина** для Claude Code в виде marketplace в этом же репо.
 
 ## Install (для пользователей плагина)
 
@@ -33,32 +33,20 @@ XRPL toolkit for Claude Code — **исходники + три плагина в
 
 Подробная инструкция со всеми ENV-переменными — в [INSTALL.ru.md](docs/ru/INSTALL.md).
 
-### `xrpl-cloud` и self-hosting
+### Self-hosting
 
-`xrpl-cloud` — это тонкий HTTP-клиент к серверу, **который хостит StaticBit** (`xrpl.mcp.staticbit.ai`). Этот hosted-эндпоинт управляется StaticBit и **не открыт для публичного self-service** — нужен аккаунт по договорённости со StaticBit. Для self-serve `xrpl-local` делает всё то же, что cloud, целиком на твоей машине. Если нужен общий cloud-подобный HTTP-эндпоинт для своей команды — **подними тот же сервер сам** (идентичный код `xrpl-local`), см. [DEPLOY.ru.md](docs/ru/DEPLOY.md).
+Сервер, который хостил StaticBit, отключён, и его клиента `xrpl-cloud` больше нет в marketplace. В `xrpl-local` те же инструменты, и работает он целиком на твоей машине. Если нужен общий HTTP-эндпоинт для команды, подними тот же сервер сам — см. [DEPLOY.ru.md](docs/ru/DEPLOY.md).
 
 ## Плагины marketplace
 
 | Plugin | What it does | Size |
 |---|---|---|
-| [`xrpl-cloud`](plugins/xrpl-cloud/) | Тонкий HTTP-клиент к серверу, **который хостит StaticBit**, по адресу `xrpl.mcp.staticbit.ai` — hosted-доступ по договорённости (не open self-service; используй `xrpl-local` или self-host). | ~10 KB |
 | [`xrpl-local`](plugins/xrpl-local/) | Local stdio MCP — те же <!-- toolcount:xrpl -->116<!-- /toolcount:xrpl --> tools, но полностью на твоей машине, WebSocket напрямую к публичным XRPL нодам. | ~260 MB (5 RIDs) |
-| [`xrpl-signer`](plugins/xrpl-signer/) | Offline stdio MCP для управления кошельками и подписания — encrypted keystore, zero network code. Парится с cloud либо local. | ~200 MB (5 RIDs) |
+| [`xrpl-signer`](plugins/xrpl-signer/) | Offline stdio MCP для управления кошельками и подписания — encrypted keystore, zero network code. Работает в паре с `xrpl-local`. | ~200 MB (5 RIDs) |
 
 ## How they compose
 
 ```
-┌────────────────────────────────────────────────────────┐
-│ Cloud + Signer                                         │
-│                                                        │
-│   xrpl-cloud (HTTP) ─┐                                 │
-│                      ├─ prepare → user-confirm         │
-│   xrpl-signer (stdio)┘                                 │
-│                      ├─ sign locally                   │
-│   xrpl-cloud (HTTP) ─┘                                 │
-│                      └─ submit_signed                  │
-└────────────────────────────────────────────────────────┘
-
 ┌────────────────────────────────────────────────────────┐
 │ Local + Signer (fully offline-ish, no cloud middleman) │
 │                                                        │
@@ -92,7 +80,7 @@ staticbit-xrpl-mcp/
 ├── .claude-plugin/marketplace.json        ← реестр плагинов
 ├── .github/workflows/                     ← CI: docker, dotnet-test, release-plugin
 ├── plugins/
-│   ├── xrpl-cloud/      (manifest + skill, без бинарей)
+│   ├── xrpl-cloud/      (не в marketplace: hosted-сервер отключён)
 │   ├── xrpl-local/      (+ bin/<rid>/ для 5 RIDs)
 │   └── xrpl-signer/     (+ bin/<rid>/ для 5 RIDs)
 ├── src/

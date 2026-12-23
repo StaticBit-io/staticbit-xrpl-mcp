@@ -2,11 +2,11 @@
 
 # staticbit-xrpl-mcp
 
-XRPL toolkit for Claude Code — **source + three plugins in one repo**. Contains:
+XRPL toolkit for Claude Code — **source + two plugins in one repo**. Contains:
 
 - **C# / .NET 10 server** for the XRP Ledger (cloud deploy + local stdio in one binary).
 - **Offline stdio signer** with an encrypted keystore (PBKDF2 + AES-256-GCM).
-- **Three plugins** for Claude Code shaped as a marketplace inside the same repo.
+- **Two plugins** for Claude Code shaped as a marketplace inside the same repo.
 
 ## Install (for plugin users)
 
@@ -33,32 +33,20 @@ Wallet management only (no network):
 
 Full instructions with every ENV variable — in [INSTALL.md](docs/INSTALL.md).
 
-### `xrpl-cloud` and self-hosting
+### Self-hosting
 
-`xrpl-cloud` is a thin HTTP client for a server **hosted by StaticBit** at `xrpl.mcp.staticbit.ai`. That hosted endpoint is operated by StaticBit and is **not open to public self-service** — it requires an account arranged with StaticBit. For a self-serve setup, `xrpl-local` does everything the cloud does, entirely on your machine. If you want a shared, cloud-like HTTP endpoint for your own team, **self-host the same server** (identical code to `xrpl-local`) — see [DEPLOY.md](docs/DEPLOY.md).
+The StaticBit-hosted server is switched off, and its client `xrpl-cloud` is no longer in the marketplace. `xrpl-local` has the same tools and runs entirely on your machine. If you want a shared HTTP endpoint for your team, self-host the same server — see [DEPLOY.md](docs/DEPLOY.md).
 
 ## Marketplace plugins
 
 | Plugin | What it does | Size |
 |---|---|---|
-| [`xrpl-cloud`](plugins/xrpl-cloud/) | Thin HTTP client for the **StaticBit-hosted** server at `xrpl.mcp.staticbit.ai` — hosted access by arrangement (not open self-service; use `xrpl-local` or self-host). | ~10 KB |
 | [`xrpl-local`](plugins/xrpl-local/) | Local stdio MCP — same tools, but entirely on your machine; WebSocket directly to public XRPL nodes. | ~260 MB (5 RIDs) |
-| [`xrpl-signer`](plugins/xrpl-signer/) | Offline stdio MCP for wallet management and signing — encrypted keystore, zero network code. Pairs with cloud or local. | ~200 MB (5 RIDs) |
+| [`xrpl-signer`](plugins/xrpl-signer/) | Offline stdio MCP for wallet management and signing — encrypted keystore, zero network code. Pairs with `xrpl-local`. | ~200 MB (5 RIDs) |
 
 ## How they compose
 
 ```
-┌────────────────────────────────────────────────────────┐
-│ Cloud + Signer                                         │
-│                                                        │
-│   xrpl-cloud (HTTP) ─┐                                 │
-│                      ├─ prepare → user-confirm         │
-│   xrpl-signer (stdio)┘                                 │
-│                      ├─ sign locally                   │
-│   xrpl-cloud (HTTP) ─┘                                 │
-│                      └─ submit_signed                  │
-└────────────────────────────────────────────────────────┘
-
 ┌────────────────────────────────────────────────────────┐
 │ Local + Signer (fully offline-ish, no cloud middleman) │
 │                                                        │
@@ -71,7 +59,7 @@ Full instructions with every ENV variable — in [INSTALL.md](docs/INSTALL.md).
 └────────────────────────────────────────────────────────┘
 ```
 
-The signer is identical in both flows — it's pure cryptography, knows nothing about the prepare/submit side.
+The signer is pure cryptography and knows nothing about the prepare/submit side.
 
 ## Documentation
 
@@ -94,7 +82,7 @@ staticbit-xrpl-mcp/
 ├── .github/workflows/                     ← CI: docker, dotnet-test, codeql, release-plugin, integration-tests
 ├── .github/dependabot.yml                 ← weekly NuGet + actions updates
 ├── plugins/
-│   ├── xrpl-cloud/      (manifest + skill, no binaries)
+│   ├── xrpl-cloud/      (not in the marketplace: hosted server is off)
 │   ├── xrpl-local/      (+ bin/<rid>/ for 5 RIDs)
 │   └── xrpl-signer/     (+ bin/<rid>/ for 5 RIDs)
 ├── src/
