@@ -36,14 +36,12 @@ Self-contained step-by-step guide. Share a link to this file with a new user —
 
 ## 2. Choosing a scenario
 
-The marketplace contains **three independent** plugins. You can install them in any combination. Pick based on the scenario:
+The marketplace contains **two independent** plugins. You can install them in any combination. Pick based on the scenario:
 
 | What you want | Install | Why |
 |---|---|---|
-| **Hosted setup**: simpler, lighter, Cowork agents available — but the cloud server sees request metadata | `xrpl-cloud` + `xrpl-signer` | cloud handles prepare/submit, signer signs locally |
-| **Privacy-first**: nothing goes through our VPS; the WebSocket to XRPL nodes opens from your machine | `xrpl-local` + `xrpl-signer` | the local server does what cloud does but locally |
-| **Read-only via cloud**: dashboards, balance monitors, no signing | `xrpl-cloud` | reads only without the signer |
-| **Read-only locally** | `xrpl-local` | same without cloud |
+| **Privacy-first**: the WebSocket to XRPL nodes opens from your machine | `xrpl-local` + `xrpl-signer` | the local server handles prepare/submit, signer signs |
+| **Read-only locally** | `xrpl-local` | reads only without the signer |
 | **Wallet management only** (generate/import/back up, no network) | `xrpl-signer` | offline keystore on its own |
 
 > If unsure — go with **local + signer**. It's fully self-contained (no arranged cloud access needed), and you can extend or swap later without losing the wallets in your keystore.
@@ -113,21 +111,10 @@ staticbit-xrpl-mcp  https://github.com/StaticBit-io/staticbit-xrpl-mcp  ✔ enab
 
 Pick the commands matching your scenario from §2:
 
-### Cloud + signing (recommended default)
-```powershell
-claude plugin install xrpl-cloud@staticbit-xrpl-mcp
-claude plugin install xrpl-signer@staticbit-xrpl-mcp
-```
-
-### Local + signing (privacy-first)
+### Local + signing (recommended default)
 ```powershell
 claude plugin install xrpl-local@staticbit-xrpl-mcp
 claude plugin install xrpl-signer@staticbit-xrpl-mcp
-```
-
-### Cloud only (read-only)
-```powershell
-claude plugin install xrpl-cloud@staticbit-xrpl-mcp
 ```
 
 ### Signer only
@@ -147,6 +134,8 @@ Every installed plugin must show `Status: ✔ enabled`.
 ## 6. Getting access
 
 ### 6.1 `xrpl-cloud` — StaticBit-hosted, by arrangement
+
+> The hosted server is switched off, and `xrpl-cloud` is no longer in the marketplace. This section and the other `xrpl-cloud` steps below apply only if the server is switched on again.
 
 `xrpl-cloud` talks to a server **hosted by StaticBit** (`xrpl.mcp.staticbit.ai`), protected by **OAuth 2.1** against `auth.mcp.staticbit.ai`. That hosted endpoint is **not open to public self-service** — access is arranged with StaticBit and the account must be on the server allow-list.
 

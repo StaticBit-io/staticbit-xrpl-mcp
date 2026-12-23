@@ -36,14 +36,12 @@ Self-contained пошаговая инструкция. Передай ссыл�
 
 ## 2. Выбор сценария
 
-Marketplace содержит **три независимых** плагина. Их можно ставить в любых комбинациях. Выбирай по сценарию:
+Marketplace содержит **два независимых** плагина. Их можно ставить в любых комбинациях. Выбирай по сценарию:
 
 | Что хочешь | Ставь | Зачем |
 |---|---|---|
-| **Hosted setup**: проще, легче, есть Cowork-агенты — но cloud-сервер видит metadata запросов | `xrpl-cloud` + `xrpl-signer` | cloud делает prepare/submit, signer подписывает локально |
-| **Privacy-first**: ничего не идёт через наш VPS, WebSocket к XRPL нодам открывается с твоей машины | `xrpl-local` + `xrpl-signer` | local-сервер делает то же что cloud, но локально |
-| **Read-only через cloud**: дашборд, мониторинг балансов, нет подписей | `xrpl-cloud` | без signer'а только чтение |
-| **Read-only локально** | `xrpl-local` | то же без cloud |
+| **Privacy-first**: WebSocket к XRPL нодам открывается с твоей машины | `xrpl-local` + `xrpl-signer` | local-сервер делает prepare/submit, signer подписывает |
+| **Read-only локально** | `xrpl-local` | без signer'а только чтение |
 | **Только wallet management** (генерация/импорт/бэкап без сети) | `xrpl-signer` | offline keystore сам по себе |
 
 > Если не уверен — выбери **local + signer**. Это полностью self-contained (не нужен оформленный cloud-доступ), и её можно расширить или заменить позже без потери wallet'ов в keystore.
@@ -113,21 +111,10 @@ staticbit-xrpl-mcp  https://github.com/StaticBit-io/staticbit-xrpl-mcp  ✔ enab
 
 Команды по сценариям из §2:
 
-### Cloud + signing (рекомендуемый дефолт)
-```powershell
-claude plugin install xrpl-cloud@staticbit-xrpl-mcp
-claude plugin install xrpl-signer@staticbit-xrpl-mcp
-```
-
-### Local + signing (privacy-first)
+### Local + signing (рекомендуемый дефолт)
 ```powershell
 claude plugin install xrpl-local@staticbit-xrpl-mcp
 claude plugin install xrpl-signer@staticbit-xrpl-mcp
-```
-
-### Только cloud (read-only)
-```powershell
-claude plugin install xrpl-cloud@staticbit-xrpl-mcp
 ```
 
 ### Только signer
@@ -147,6 +134,8 @@ claude plugin list
 ## 6. Получение доступа
 
 ### 6.1 `xrpl-cloud` — хостится StaticBit, по договорённости
+
+> Hosted-сервер отключён, и `xrpl-cloud` больше нет в marketplace. Этот раздел и остальные шаги про `xrpl-cloud` ниже нужны, только если сервер снова включат.
 
 `xrpl-cloud` обращается к серверу, **который хостит StaticBit** (`xrpl.mcp.staticbit.ai`), защищённому **OAuth 2.1** против `auth.mcp.staticbit.ai`. Этот hosted-эндпоинт **не открыт для публичного self-service** — доступ оформляется со StaticBit, аккаунт должен быть в allow-list сервера.
 

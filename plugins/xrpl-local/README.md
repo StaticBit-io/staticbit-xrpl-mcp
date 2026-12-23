@@ -11,8 +11,6 @@ A local stdio MCP with the same set of <!-- toolcount:xrpl -->116<!-- /toolcount
 - **Custom nodes** — you want to reach your own rippled, the Hooks testnet v3, or a Sidechain — set the URL via ENV.
 - **Air-gapped (almost)** — only public XRPL nodes are needed; no centralized point in our infrastructure.
 
-If you need Cowork agents, mobile access, or you don't want to download a ~110 MB binary — see `xrpl-cloud`.
-
 ## Installation
 
 ```
