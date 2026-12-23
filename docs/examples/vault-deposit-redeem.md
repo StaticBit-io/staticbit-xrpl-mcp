@@ -29,12 +29,11 @@ Reference: [TestIVault.cs](https://github.com/StaticBit-io/XrplCSharp/blob/relea
 
 ```
 Setup:
-  OWNER ──VaultCreate(Asset={USD,issuer}, Amount=100, AssetsMaximum=1000000,
+  OWNER ──VaultCreate(Asset={USD,issuer}, AssetsMaximum=1000000,
                        isPrivate=false, sharesNonTransferable=false)──► rippled
                                                                           ↓ creates LOVault entry
                                                                           ↓ returns VaultID (64-hex)
                                                                           ↓ auto-creates ShareMPT (ShareMPTID 48-hex)
-                                                                          ↓ OWNER holds 100 shares pro-rata
 
 Depositors enter:
   LP1 ──VaultDeposit(VaultID, Amount=500 USD)──► rippled
@@ -82,7 +81,7 @@ tools: xrpl_vault_create_prepare, xrpl_vault_set_prepare, xrpl_vault_delete_prep
 
 Inputs:
 - {"step":"create","network":"...","owner":"r...","assetCurrency":"USD",
-   "assetIssuer":"r...","initialDeposit":"100","assetsMaximum":"1000000",
+   "assetIssuer":"r...","assetsMaximum":"1000000",
    "isPrivate":false,"sharesNonTransferable":false,"withdrawalPolicy":1}
 - {"step":"deposit","network":"...","lp":"r...","vaultId":"<64-hex>",
    "assetCurrency":"USD","assetIssuer":"r...","amountValue":"500"}
@@ -116,14 +115,13 @@ Return { txHash?, vaultId?, shareMptIssuanceId?, engineResult, ... }
 
 ```text
 agent ← {"step":"create","owner":"rOwner...","assetCurrency":"USD",
-         "assetIssuer":"rUsdIssuer...","initialDeposit":"100",
+         "assetIssuer":"rUsdIssuer...",
          "assetsMaximum":"1000000","isPrivate":false,
          "sharesNonTransferable":false,"withdrawalPolicy":1}
 
 → xrpl_vault_create_prepare(
     network, account=rOwner,
     assetCurrency="USD", assetIssuer="rUsdIssuer...",
-    amountValue="100",
     assetsMaximum="1000000",
     withdrawalPolicy=1,
     isPrivate=false, sharesNonTransferable=false
@@ -133,11 +131,11 @@ agent ← {"step":"create","owner":"rOwner...","assetCurrency":"USD",
 
 → xrpl_account_vaults(account=rOwner)
    → { "vaults":[{ "vaultId":"<64-hex>","pseudoAccount":"<pseudo>",
-                    "shareMptIssuanceId":"<48-hex>","assetsTotal":"100",
-                    "assetsAvailable":"100","domainId":null }] }
+                    "shareMptIssuanceId":"<48-hex>","assetsTotal":"0",
+                    "assetsAvailable":"0","domainId":null }] }
 ```
 
-Save `vaultId` and `shareMptIssuanceId` for later operations. The owner now holds 100 shares (corresponding to the 100 USD initial deposit).
+Save `vaultId` and `shareMptIssuanceId` for later operations. If the owner has several vaults, take the one this transaction created: its `vaultId` is the `LedgerIndex` of the `Vault` entry under `CreatedNode` in the transaction metadata. The vault is created empty: `VaultCreate` takes no amount. To seed it, the owner deposits like any other LP (step 2).
 
 ### 2. LP deposits asset
 
@@ -252,7 +250,7 @@ Full delete flow:
 
 ## Verification checklist
 
-- [ ] Step 1: `xrpl_account_vaults(owner)` shows new vault, `assetsTotal=100`, `shareMptIssuanceId` valid.
+- [ ] Step 1: `xrpl_account_vaults(owner)` shows new vault, `assetsTotal=0`, `shareMptIssuanceId` valid.
 - [ ] Step 2: LP1's `xrpl_account_mpts` shows share holding, vault `assetsTotal` increased.
 - [ ] Step 3: LP1's USD trust line balance increased by 50, vault `assetsTotal` decreased.
 - [ ] Step 4: LP1's share MPT amount decreased by 100.

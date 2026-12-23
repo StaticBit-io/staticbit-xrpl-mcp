@@ -83,7 +83,7 @@ public sealed class LoanBrokerTools
             CoverRateMinimum = coverRateMinimum,
             CoverRateLiquidation = coverRateLiquidation,
             ManagementFeeRate = managementFeeRate.HasValue ? (ushort?)managementFeeRate.Value : null,
-            DebtMaximum = string.IsNullOrEmpty(debtMaximum) ? null : debtMaximum,
+            DebtMaximum = VaultTools.ParseNumber(debtMaximum, nameof(debtMaximum)),
             Data = string.IsNullOrEmpty(dataHex) ? null : dataHex.ToUpperInvariant(),
         };
 

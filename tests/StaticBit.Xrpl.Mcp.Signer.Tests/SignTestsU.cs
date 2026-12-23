@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Microsoft.Extensions.Logging.Abstractions;
+using StaticBit.Xrpl.Mcp.Signer.Audit;
 using StaticBit.Xrpl.Mcp.Signer.Configuration;
 using StaticBit.Xrpl.Mcp.Signer.Keystore;
+using StaticBit.Xrpl.Mcp.Signer.Tools;
 using Xrpl.Wallet;
 
 namespace StaticBit.Xrpl.Mcp.Signer.Tests;
@@ -92,4 +95,80 @@ public class SignTestsU
 
         Assert.AreEqual(seed, keystore.GetSeed("imported"));
     }
+
+    [TestMethod]
+    [DataRow("ed25519", "secp256k1")]
+    [DataRow("secp256k1", "ed25519")]
+    public void TestU_Sign_KeepsTheAddressOfAnEntryImportedWithAMismatchedAlgorithm(string curve, string recorded)
+    {
+        // An SDK before 11.20 ignored the requested algorithm: the entry holds the address of the seed's own curve.
+        XrplWallet original = XrplWallet.Generate(curve);
+        EncryptedFileKeystore keystore = NewKeystore();
+        keystore.Add("old", original.Seed!, original.ClassicAddress, original.PublicKey, recorded);
+
+        XrplWallet restored = SignTools.RestoreSeedWallet(keystore.GetSeed("old"), keystore.GetMetadata("old")!);
+
+        Assert.AreEqual(original.ClassicAddress, restored.ClassicAddress);
+        Assert.AreEqual(original.PublicKey, restored.PublicKey);
+    }
+
+    [TestMethod]
+    [DataRow("ed25519", "secp256k1")]
+    [DataRow("secp256k1", "ed25519")]
+    public void TestU_ImportSeed_WithAnOverride_SignsForTheImportedAddress(string curve, string algorithm)
+    {
+        string seed = XrplWallet.Generate(curve).Seed!;
+        EncryptedFileKeystore keystore = NewKeystore();
+        new WalletTools(keystore).ImportSeed("override", seed, algorithm);
+        WalletMetadata meta = keystore.GetMetadata("override")!;
+
+        XrplWallet restored = SignTools.RestoreSeedWallet(seed, meta);
+
+        Assert.AreEqual(meta.Address, restored.ClassicAddress);
+        Assert.AreNotEqual(XrplWallet.FromSeed(seed).ClassicAddress, restored.ClassicAddress);
+    }
+
+    [TestMethod]
+    public void TestU_ImportSeed_NormalizesTheAlgorithm_AndRefusesAnUnknownOne()
+    {
+        XrplWallet original = XrplWallet.Generate("ed25519");
+        EncryptedFileKeystore keystore = NewKeystore();
+        WalletTools tool = new WalletTools(keystore);
+
+        tool.ImportSeed("upper", original.Seed!, " ED25519 ");
+
+        Assert.AreEqual(original.ClassicAddress, keystore.GetMetadata("upper")!.Address);
+        Assert.ThrowsExactly<ArgumentException>(() => tool.ImportSeed("typo", original.Seed!, "ed25518"));
+        Assert.IsFalse(keystore.Exists("typo"));
+    }
+
+    [TestMethod]
+    public void TestU_Sign_RefusesASeedThatDoesNotGiveTheRecordedKey()
+    {
+        XrplWallet original = XrplWallet.Generate("ed25519");
+        WalletMetadata meta = new WalletMetadata("bad", original.ClassicAddress, original.PublicKey, "ed25519", "");
+
+        Assert.ThrowsExactly<InvalidOperationException>(
+            () => SignTools.RestoreSeedWallet(XrplWallet.Generate("ed25519").Seed!, meta));
+    }
+
+    [TestMethod]
+    public void TestU_Sign_AuditsARefusalToRestoreTheWallet()
+    {
+        XrplWallet recorded = XrplWallet.Generate("ed25519");
+        EncryptedFileKeystore keystore = NewKeystore();
+        keystore.Add("bad", XrplWallet.Generate("ed25519").Seed!, recorded.ClassicAddress, recorded.PublicKey, "ed25519");
+        string logPath = Path.Combine(_tempDir, "audit.jsonl");
+        SignTools tool = new SignTools(keystore, new FileAuditLogger(logPath, NullLogger<FileAuditLogger>.Instance));
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => tool.Sign("bad", "{\"TransactionType\":\"AccountSet\"}"));
+
+        StringAssert.Contains(File.ReadAllText(logPath), "Refusing to sign");
+    }
+
+    private EncryptedFileKeystore NewKeystore() => new EncryptedFileKeystore(new SignerOptions
+    {
+        KeystorePath = Path.Combine(_tempDir, "ks.json"),
+        Passphrase = "test-passphrase",
+    });
 }

@@ -10,10 +10,12 @@ using ModelContextProtocol.Server;
 using StaticBit.Xrpl.Mcp.Abstractions;
 using StaticBit.Xrpl.Mcp.Core.Services;
 using Xrpl.Client;
+using Xrpl.Client.Exceptions;
 using Xrpl.Models;
 using Xrpl.Models.Common;
 using Xrpl.Models.Ledger;
 using Xrpl.Models.Methods;
+using Xrpl.Sugar;
 
 namespace StaticBit.Xrpl.Mcp.Core.Tools;
 
@@ -423,29 +425,20 @@ public sealed class PreflightTools
             //    against deleting an account whose recent tx history is still in flight.
             try
             {
-                AccountObjectsRequest objReq = new AccountObjectsRequest(account)
-                {
-                    DeletionBlockersOnly = true,
-                    LedgerIndex = new LedgerIndex(LedgerIndexType.Validated),
-                };
-                AccountObjects objResp = (await client.AccountObjects(objReq, cancellationToken).ConfigureAwait(false)).Result;
-                if (objResp.AccountObjectList is not null && objResp.AccountObjectList.Count > 0)
-                {
-                    List<string> blockerTypes = new List<string>();
-                    foreach (BaseLedgerEntry entry in objResp.AccountObjectList)
-                    {
-                        blockerTypes.Add(entry.LedgerEntryType?.ToString() ?? "unknown");
-                    }
-                    report.Warnings.Add(
-                        $"AccountDelete will fail: account owns {objResp.AccountObjectList.Count} deletion-blocker object(s): " +
-                        string.Join(", ", blockerTypes) +
-                        ". Resolve each (cancel escrows, close payment channels, burn NFTs, etc.) and retry.");
-                    report.Feasible = false;
-                }
+                await client.CheckAccountDeleteBlockers(
+                    new Dictionary<string, object> { ["Account"] = account }, cancellationToken).ConfigureAwait(false);
+            }
+            // The SDK raises the same type for a response it cannot read, so the message tells a blocker apart.
+            catch (XrplException ex) when (ex.Message.Contains("cannot be deleted", StringComparison.Ordinal))
+            {
+                report.Warnings.Add(
+                    "AccountDelete will fail: " + ex.Message +
+                    " Resolve every such object (cancel escrows, close payment channels, repay loans, burn NFTs, etc.) and retry.");
+                report.Feasible = false;
             }
             catch (Exception ex)
             {
-                report.Warnings.Add("account_objects(deletion_blockers_only=true) failed: " + ex.Message);
+                report.Warnings.Add("Deletion-blocker check (account_objects) failed: " + ex.Message);
             }
 
             try
@@ -743,7 +736,7 @@ public sealed class PreflightTools
         }
     }
 
-    private static void ApplyVaultWarnings(PreflightReport report, JsonNode tx, string txType)
+    internal static void ApplyVaultWarnings(PreflightReport report, JsonNode tx, string txType)
     {
         // VaultCreate has no VaultID; the rest must have a 64-hex VaultID.
         if (txType != "VaultCreate")
@@ -768,11 +761,6 @@ public sealed class PreflightTools
                     if (tx["Asset"] is null)
                     {
                         report.Warnings.Add("VaultCreate: Asset is required.");
-                        report.Feasible = false;
-                    }
-                    if (tx["Amount"] is null)
-                    {
-                        report.Warnings.Add("VaultCreate: Amount (initial deposit) is required.");
                         report.Feasible = false;
                     }
                     uint? scale = ReadUInt(tx, "Scale");

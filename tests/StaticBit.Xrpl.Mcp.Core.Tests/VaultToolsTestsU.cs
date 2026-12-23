@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Nodes;
 using StaticBit.Xrpl.Mcp.Core.Tools;
 using Xrpl.Models.Common;
 
@@ -35,6 +36,52 @@ public class VaultToolsTestsU
     public void TestU_ValidateVaultId_NonHex_Throws()
     {
         Assert.Throws<ArgumentException>(() => VaultTools.ValidateVaultId(new string('Z', 64)));
+    }
+
+    // --- Preflight ---
+
+    [TestMethod]
+    [DataRow("VaultCreate", true)] // VaultCreate has no Amount field
+    [DataRow("VaultDeposit", false)]
+    [DataRow("VaultWithdraw", false)]
+    public void TestU_VaultPreflight_WithoutAmount(string txType, bool feasible)
+    {
+        JsonNode tx = new JsonObject
+        {
+            ["Asset"] = new JsonObject { ["currency"] = "XRP" },
+            ["VaultID"] = GoodVaultId,
+        };
+        PreflightReport report = new PreflightReport { Feasible = true };
+
+        PreflightTools.ApplyVaultWarnings(report, tx, txType);
+
+        Assert.AreEqual(feasible, report.Feasible);
+    }
+
+    // --- ParseNumber ---
+
+    [TestMethod]
+    [DataRow("1000000", "1000000")]
+    [DataRow(" 1.5 ", "1.5")]
+    public void TestU_ParseNumber_KeepsTheValue(string value, string expected)
+    {
+        Assert.AreEqual(expected, VaultTools.ParseNumber(value, "x")!.Value.ToString());
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow(" ")]
+    public void TestU_ParseNumber_Omitted_IsNull(string? value)
+    {
+        Assert.IsNull(VaultTools.ParseNumber(value, "x"));
+    }
+
+    [TestMethod]
+    [DataRow("abc")]
+    [DataRow("9223372036854775895")] // the ledger would round it
+    public void TestU_ParseNumber_NotExact_Throws(string value)
+    {
+        Assert.ThrowsExactly<ArgumentException>(() => VaultTools.ParseNumber(value, "x"));
     }
 
     // --- BuildInitialAmount ---

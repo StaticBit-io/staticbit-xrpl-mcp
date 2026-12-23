@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using ModelContextProtocol.Server;
 using StaticBit.Xrpl.Mcp.Abstractions;
 using StaticBit.Xrpl.Mcp.Core.Services;
+using Xrpl.BinaryCodec.Numbers;
 using Xrpl.Models.Common;
 using Xrpl.Models.Transactions;
 using static Xrpl.Models.Common.Common;
@@ -36,12 +37,11 @@ public sealed class VaultTools
     }
 
     [McpServerTool(Name = "xrpl_vault_create_prepare")]
-    [Description("Prepares an UNSIGNED VaultCreate (XLS-65). Creates a new pooled-asset vault owned by 'account'. The vault auto-issues an MPT representing pool shares. assetCurrency='XRP' (with empty issuer) for an XRP vault, otherwise 3-char/40-hex currency code + issuer. amountValue is the initial deposit (decimal string in vault-asset units). 'assetsMaximum' is an STNumber decimal string cap (omit for no cap). 'metadataHex' is for the share MPT (≤2048 hex chars). 'dataHex' is arbitrary blob (≤512 hex chars = 256 bytes). Set 'isPrivate=true' to require domain-credentialed access (set only at creation). Set 'sharesNonTransferable=true' to lock shares to depositors (set only at creation). 'withdrawalPolicy' (uint) selects the strategy (e.g. 1=FirstComeFirstServed); 'scale' (uint) controls share decimal precision.")]
+    [Description("Prepares an UNSIGNED VaultCreate (XLS-65). Creates a new pooled-asset vault owned by 'account'. The vault auto-issues an MPT representing pool shares. assetCurrency='XRP' (with empty issuer) for an XRP vault, otherwise 3-char/40-hex currency code + issuer. The vault starts empty: fund it with xrpl_vault_deposit_prepare once it is created. 'assetsMaximum' is an STNumber decimal string cap (omit for no cap). 'metadataHex' is for the share MPT (≤2048 hex chars). 'dataHex' is arbitrary blob (≤512 hex chars = 256 bytes). Set 'isPrivate=true' to require domain-credentialed access (set only at creation). Set 'sharesNonTransferable=true' to lock shares to depositors (set only at creation). 'withdrawalPolicy' (uint) selects the strategy (e.g. 1=FirstComeFirstServed); 'scale' (uint) controls share decimal precision.")]
     public async Task<PreparedTransaction> VaultCreatePrepareAsync(
         [Description(ToolDescriptions.Network)] string network,
         [Description("Owner account of the new vault.")] string account,
         [Description("Vault asset currency code ('XRP', 3-char, or 40-hex).")] string assetCurrency,
-        [Description("Initial deposit as a decimal string in vault-asset units. For XRP pass drops as a decimal string.")] string amountValue,
         [Description("Vault asset issuer. Required for tokens; omit it when assetCurrency is 'XRP'.")] string? assetIssuer = null,
         [Description("Optional max total assets (STNumber decimal string). Omit for uncapped.")] string? assetsMaximum = null,
         [Description("Optional hex-encoded metadata for the share MPT (≤2048 hex chars = 1024 bytes).")] string? metadataHex = null,
@@ -53,10 +53,6 @@ public sealed class VaultTools
         [Description("Set true to make the shares non-transferable between accounts. Only honoured at creation.")] bool sharesNonTransferable = false,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(amountValue))
-        {
-            throw new ArgumentException("amountValue is required.", nameof(amountValue));
-        }
         if (!string.IsNullOrEmpty(metadataHex))
         {
             ValidateHex(metadataHex, nameof(metadataHex));
@@ -87,7 +83,6 @@ public sealed class VaultTools
         }
 
         IssuedCurrency asset = ToolDisplay.BuildAsset(assetCurrency, assetIssuer);
-        Currency amount = BuildInitialAmount(assetCurrency, assetIssuer, amountValue, account);
 
         uint? flags = null;
         if (isPrivate || sharesNonTransferable)
@@ -102,8 +97,7 @@ public sealed class VaultTools
         {
             Account = account,
             Asset = asset,
-            Amount = amount,
-            AssetsMaximum = string.IsNullOrWhiteSpace(assetsMaximum) ? null : assetsMaximum,
+            AssetsMaximum = ParseNumber(assetsMaximum, nameof(assetsMaximum)),
             MPTokenMetadata = string.IsNullOrEmpty(metadataHex) ? null : metadataHex.ToUpperInvariant(),
             WithdrawalPolicy = withdrawalPolicy,
             Scale = scale,
@@ -114,8 +108,7 @@ public sealed class VaultTools
 
         string flagDesc = flags is null ? "" :
             (isPrivate ? "private" : "") + (isPrivate && sharesNonTransferable ? "+" : "") + (sharesNonTransferable ? "non-transferable" : "");
-        string summary = $"VaultCreate by {ToolDisplay.Truncate(account)}: asset={ToolDisplay.DescribeAsset(asset)}, "
-            + $"initial={amountValue}"
+        string summary = $"VaultCreate by {ToolDisplay.Truncate(account)}: asset={ToolDisplay.DescribeAsset(asset)}"
             + (string.IsNullOrEmpty(assetsMaximum) ? "" : $", max={assetsMaximum}")
             + (string.IsNullOrEmpty(flagDesc) ? "" : $", flags={flagDesc}")
             + ".";
@@ -139,7 +132,7 @@ public sealed class VaultTools
         ValidateVaultId(vaultId);
 
         bool hasData = !string.IsNullOrEmpty(dataHex);
-        bool hasMax = !string.IsNullOrEmpty(assetsMaximum);
+        bool hasMax = !string.IsNullOrWhiteSpace(assetsMaximum);
         bool hasDomain = domainId is not null; // allow empty string to clear
         if (!hasData && !hasMax && !hasDomain)
         {
@@ -168,7 +161,7 @@ public sealed class VaultTools
             Account = account,
             VaultID = vaultId.ToUpperInvariant(),
             Data = hasData ? dataHex!.ToUpperInvariant() : null,
-            AssetsMaximum = hasMax ? assetsMaximum : null,
+            AssetsMaximum = hasMax ? ParseNumber(assetsMaximum, nameof(assetsMaximum)) : null,
             DomainID = hasDomain ? (domainId!.Length == 0 ? "" : domainId.ToUpperInvariant()) : null,
         };
 
@@ -356,6 +349,18 @@ public sealed class VaultTools
         return await _preparer
             .PrepareAsync(new NetworkRef(network), tx, summary, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>Parses an STNumber argument; null when it is omitted.</summary>
+    /// <exception cref="ArgumentException">The value is not a number, or the ledger cannot hold it exactly.</exception>
+    internal static XrplNumber? ParseNumber(string? value, string parameterName)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (!XrplNumber.TryParse(value.Trim(), out XrplNumber number))
+        {
+            throw new ArgumentException($"{parameterName} must be a decimal number the ledger can hold exactly, got '{value}'.", parameterName);
+        }
+        return number;
     }
 
     internal static Currency BuildInitialAmount(string currency, string? issuer, string value, string defaultIssuer)

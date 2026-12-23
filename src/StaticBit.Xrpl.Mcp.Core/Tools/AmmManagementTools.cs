@@ -222,7 +222,7 @@ public sealed class AmmManagementTools
             .ConfigureAwait(false);
     }
 
-    internal static List<AuthAccount>? ParseAuthAccounts(string? json, string senderAccount)
+    internal static List<AuthAccountWrapper>? ParseAuthAccounts(string? json, string senderAccount)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
 
@@ -232,7 +232,7 @@ public sealed class AmmManagementTools
             throw new ArgumentException("authAccountsJson must be a JSON array of r-addresses.");
         }
 
-        List<AuthAccount> result = new List<AuthAccount>();
+        List<AuthAccountWrapper> result = new List<AuthAccountWrapper>();
         foreach (JsonElement el in doc.RootElement.EnumerateArray())
         {
             if (el.ValueKind != JsonValueKind.String)
@@ -248,7 +248,7 @@ public sealed class AmmManagementTools
             {
                 throw new ArgumentException("authAccounts must not include the sender's own address.");
             }
-            result.Add(new AuthAccount { Account = addr });
+            result.Add(new AuthAccountWrapper(addr));
         }
 
         if (result.Count > 4)

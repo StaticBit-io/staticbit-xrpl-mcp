@@ -91,7 +91,7 @@ public sealed class MptTools
         MPTokenIssuanceCreate tx = new MPTokenIssuanceCreate
         {
             Account = account,
-            AssetScale = assetScale,
+            AssetScale = (byte?)assetScale,
             MaximumAmount = string.IsNullOrEmpty(maximumAmount) ? null : maximumAmount,
             TransferFee = transferFee.HasValue ? (ushort?)transferFee.Value : null,
             MPTokenMetadata = string.IsNullOrEmpty(metadataHex) ? null : metadataHex.ToUpperInvariant(),

@@ -4658,7 +4658,7 @@
     },
     {
       "name": "xrpl_vault_create_prepare",
-      "description": "Prepares an UNSIGNED VaultCreate (XLS-65). Creates a new pooled-asset vault owned by 'account'. The vault auto-issues an MPT representing pool shares. assetCurrency='XRP' (with empty issuer) for an XRP vault, otherwise 3-char/40-hex currency code + issuer. amountValue is the initial deposit (decimal string in vault-asset units). 'assetsMaximum' is an STNumber decimal string cap (omit for no cap). 'metadataHex' is for the share MPT (≤2048 hex chars). 'dataHex' is arbitrary blob (≤512 hex chars = 256 bytes). Set 'isPrivate=true' to require domain-credentialed access (set only at creation). Set 'sharesNonTransferable=true' to lock shares to depositors (set only at creation). 'withdrawalPolicy' (uint) selects the strategy (e.g. 1=FirstComeFirstServed); 'scale' (uint) controls share decimal precision.",
+      "description": "Prepares an UNSIGNED VaultCreate (XLS-65). Creates a new pooled-asset vault owned by 'account'. The vault auto-issues an MPT representing pool shares. assetCurrency='XRP' (with empty issuer) for an XRP vault, otherwise 3-char/40-hex currency code + issuer. The vault starts empty: fund it with xrpl_vault_deposit_prepare once it is created. 'assetsMaximum' is an STNumber decimal string cap (omit for no cap). 'metadataHex' is for the share MPT (≤2048 hex chars). 'dataHex' is arbitrary blob (≤512 hex chars = 256 bytes). Set 'isPrivate=true' to require domain-credentialed access (set only at creation). Set 'sharesNonTransferable=true' to lock shares to depositors (set only at creation). 'withdrawalPolicy' (uint) selects the strategy (e.g. 1=FirstComeFirstServed); 'scale' (uint) controls share decimal precision.",
       "sourceClass": "StaticBit.Xrpl.Mcp.Core.Tools.VaultTools",
       "inputSchema": {
         "type": "object",
@@ -4674,10 +4674,6 @@
           "assetCurrency": {
             "type": "string",
             "description": "Vault asset currency code ('XRP', 3-char, or 40-hex)."
-          },
-          "amountValue": {
-            "type": "string",
-            "description": "Initial deposit as a decimal string in vault-asset units. For XRP pass drops as a decimal string."
           },
           "assetIssuer": {
             "type": [
@@ -4744,8 +4740,7 @@
         "required": [
           "network",
           "account",
-          "assetCurrency",
-          "amountValue"
+          "assetCurrency"
         ],
         "additionalProperties": false
       }
@@ -5163,7 +5158,7 @@
               "string",
               "null"
             ],
-            "description": "Optional algorithm override. If omitted the SDK infers it from the seed prefix."
+            "description": "Optional algorithm override: 'ed25519' or 'secp256k1'. If omitted it is inferred from the seed prefix. An algorithm other than the prefix's gives a different address."
           }
         },
         "required": [
