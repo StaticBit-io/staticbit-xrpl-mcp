@@ -1,3 +1,12 @@
+## v0.6.0 — 2026-12-23
+
+### Features
+- move to Xrpl SDK 11.32.1 (#100) (af8482f)
+
+### Other
+- release: xrpl-local v0.8.0 (2b2100e)
+- chore(marketplace): unlist xrpl-cloud (#101) (be76c91)
+
 ## v0.5.0 — 2026-09-16
 
 ### Features
