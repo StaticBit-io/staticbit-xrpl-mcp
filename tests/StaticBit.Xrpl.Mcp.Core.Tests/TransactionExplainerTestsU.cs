@@ -622,12 +622,10 @@ public class TransactionExplainerTestsU
         JsonNode tx = JsonNode.Parse(
             "{\"TransactionType\":\"VaultCreate\",\"Account\":\"rOwner\"," +
             "\"Asset\":{\"currency\":\"USD\",\"issuer\":\"rIss\"}," +
-            "\"Amount\":{\"value\":\"100\",\"currency\":\"USD\",\"issuer\":\"rIss\"}," +
             "\"AssetsMaximum\":\"100000\",\"Flags\":196608}")!;
         string summary = TransactionExplainer.Explain(tx);
         StringAssert.Contains(summary, "VaultCreate by rOwner");
         StringAssert.Contains(summary, "asset=USD");
-        StringAssert.Contains(summary, "initial=100 USD");
         StringAssert.Contains(summary, "max=100000");
         StringAssert.Contains(summary, "private+non-transferable");
     }

@@ -135,7 +135,7 @@ agent ← {"step":"create","owner":"rOwner...","assetCurrency":"USD",
                     "assetsAvailable":"0","domainId":null }] }
 ```
 
-Save `vaultId` and `shareMptIssuanceId` for later operations. The vault is created empty: `VaultCreate` takes no amount. To seed it, the owner deposits like any other LP (step 2).
+Save `vaultId` and `shareMptIssuanceId` for later operations. If the owner has several vaults, take the one this transaction created: its `vaultId` is the `LedgerIndex` of the `Vault` entry under `CreatedNode` in the transaction metadata. The vault is created empty: `VaultCreate` takes no amount. To seed it, the owner deposits like any other LP (step 2).
 
 ### 2. LP deposits asset
 

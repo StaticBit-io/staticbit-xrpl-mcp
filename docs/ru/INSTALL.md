@@ -397,12 +397,12 @@ Copy-Item "$env:USERPROFILE\.staticbit-xrpl-signer\keystore.json" "<куда-н�
 ### 11.4 Ротация passphrase
 
 **Текущий signer не поддерживает on-the-fly re-encrypt.** Алгоритм:
-1. Через `xrpl_wallet_export` (с `confirm=true`) выгрузи **все** seed'ы из всех кошельков. Сохрани во временный безопасный список.
+1. Через `xrpl_wallet_export` (с `confirm=true`) выгрузи **все** seed'ы из всех кошельков. Сохрани seed, `algorithm`, `address` и `publicKey` каждого во временный безопасный список. Сохрани и копию `keystore.json`.
 2. Удали `~/.staticbit-xrpl-signer/keystore.json`.
 3. Установи новую `XRPL_SIGNER_PASSPHRASE`.
 4. Перезапусти Claude Code.
-5. Импортируй каждый seed обратно (`xrpl_wallet_import_seed`).
-6. Сотри временный список seed'ов.
+5. Импортируй каждый seed обратно (`xrpl_wallet_import_seed`), передав сохранённый `algorithm`. Сверь полученный адрес с сохранённым. Если они различаются, запись создал старый signer, который игнорировал `algorithm`: удали её и импортируй seed ещё раз без `algorithm`.
+6. Когда все адреса совпали, сотри временный список seed'ов и копию старого keystore.
 
 ### 11.5 Cloud-доступ — bearer для ротации нет
 

@@ -736,7 +736,7 @@ public sealed class PreflightTools
         }
     }
 
-    private static void ApplyVaultWarnings(PreflightReport report, JsonNode tx, string txType)
+    internal static void ApplyVaultWarnings(PreflightReport report, JsonNode tx, string txType)
     {
         // VaultCreate has no VaultID; the rest must have a 64-hex VaultID.
         if (txType != "VaultCreate")
@@ -761,11 +761,6 @@ public sealed class PreflightTools
                     if (tx["Asset"] is null)
                     {
                         report.Warnings.Add("VaultCreate: Asset is required.");
-                        report.Feasible = false;
-                    }
-                    if (tx["Amount"] is null)
-                    {
-                        report.Warnings.Add("VaultCreate: Amount (initial deposit) is required.");
                         report.Feasible = false;
                     }
                     uint? scale = ReadUInt(tx, "Scale");

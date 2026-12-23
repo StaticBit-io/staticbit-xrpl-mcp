@@ -132,7 +132,7 @@ public sealed class VaultTools
         ValidateVaultId(vaultId);
 
         bool hasData = !string.IsNullOrEmpty(dataHex);
-        bool hasMax = !string.IsNullOrEmpty(assetsMaximum);
+        bool hasMax = !string.IsNullOrWhiteSpace(assetsMaximum);
         bool hasDomain = domainId is not null; // allow empty string to clear
         if (!hasData && !hasMax && !hasDomain)
         {

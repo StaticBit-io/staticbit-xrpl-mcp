@@ -204,7 +204,16 @@ public sealed class SignTools
             _audit.LogDecryptFail(name, ex.GetType().Name);
             throw;
         }
-        return RestoreSeedWallet(seed, meta);
+
+        try
+        {
+            return RestoreSeedWallet(seed, meta);
+        }
+        catch (Exception ex)
+        {
+            _audit.LogSignError(name, ex.Message);
+            throw;
+        }
     }
 
     /// <summary>

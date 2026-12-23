@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Microsoft.Extensions.Logging.Abstractions;
+using StaticBit.Xrpl.Mcp.Signer.Audit;
 using StaticBit.Xrpl.Mcp.Signer.Configuration;
 using StaticBit.Xrpl.Mcp.Signer.Keystore;
 using StaticBit.Xrpl.Mcp.Signer.Tools;
@@ -148,6 +150,20 @@ public class SignTestsU
 
         Assert.ThrowsExactly<InvalidOperationException>(
             () => SignTools.RestoreSeedWallet(XrplWallet.Generate("ed25519").Seed!, meta));
+    }
+
+    [TestMethod]
+    public void TestU_Sign_AuditsARefusalToRestoreTheWallet()
+    {
+        XrplWallet recorded = XrplWallet.Generate("ed25519");
+        EncryptedFileKeystore keystore = NewKeystore();
+        keystore.Add("bad", XrplWallet.Generate("ed25519").Seed!, recorded.ClassicAddress, recorded.PublicKey, "ed25519");
+        string logPath = Path.Combine(_tempDir, "audit.jsonl");
+        SignTools tool = new SignTools(keystore, new FileAuditLogger(logPath, NullLogger<FileAuditLogger>.Instance));
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => tool.Sign("bad", "{\"TransactionType\":\"AccountSet\"}"));
+
+        StringAssert.Contains(File.ReadAllText(logPath), "Refusing to sign");
     }
 
     private EncryptedFileKeystore NewKeystore() => new EncryptedFileKeystore(new SignerOptions

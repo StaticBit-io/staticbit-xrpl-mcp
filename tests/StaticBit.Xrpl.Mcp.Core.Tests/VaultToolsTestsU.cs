@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Nodes;
 using StaticBit.Xrpl.Mcp.Core.Tools;
 using Xrpl.Models.Common;
 
@@ -35,6 +36,26 @@ public class VaultToolsTestsU
     public void TestU_ValidateVaultId_NonHex_Throws()
     {
         Assert.Throws<ArgumentException>(() => VaultTools.ValidateVaultId(new string('Z', 64)));
+    }
+
+    // --- Preflight ---
+
+    [TestMethod]
+    [DataRow("VaultCreate", true)] // VaultCreate has no Amount field
+    [DataRow("VaultDeposit", false)]
+    [DataRow("VaultWithdraw", false)]
+    public void TestU_VaultPreflight_WithoutAmount(string txType, bool feasible)
+    {
+        JsonNode tx = new JsonObject
+        {
+            ["Asset"] = new JsonObject { ["currency"] = "XRP" },
+            ["VaultID"] = GoodVaultId,
+        };
+        PreflightReport report = new PreflightReport { Feasible = true };
+
+        PreflightTools.ApplyVaultWarnings(report, tx, txType);
+
+        Assert.AreEqual(feasible, report.Feasible);
     }
 
     // --- ParseNumber ---

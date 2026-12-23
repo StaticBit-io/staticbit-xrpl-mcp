@@ -466,14 +466,12 @@ public static class TransactionExplainer
             case "VaultCreate":
                 {
                     string asset = DescribeAssetNode(tx["Asset"]);
-                    string amount = DescribeAmountNode(tx["Amount"]);
                     string? max = ReadString(tx, "AssetsMaximum");
                     uint? flags = ReadUInt(tx, "Flags");
                     List<string> flagParts = new List<string>();
                     if (flags.HasValue && (flags.Value & 0x00010000u) != 0) flagParts.Add("private");
                     if (flags.HasValue && (flags.Value & 0x00020000u) != 0) flagParts.Add("non-transferable");
-                    sb.Append("VaultCreate by ").Append(account).Append(": asset=").Append(asset)
-                      .Append(", initial=").Append(amount);
+                    sb.Append("VaultCreate by ").Append(account).Append(": asset=").Append(asset);
                     if (!string.IsNullOrEmpty(max)) sb.Append(", max=").Append(max);
                     if (flagParts.Count > 0) sb.Append(", flags=").Append(string.Join("+", flagParts));
                     sb.Append('.');

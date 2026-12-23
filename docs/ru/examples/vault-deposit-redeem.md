@@ -135,7 +135,7 @@ agent ← {"step":"create","owner":"rOwner...","assetCurrency":"USD",
                     "assetsAvailable":"0","domainId":null }] }
 ```
 
-Сохраняем `vaultId` и `shareMptIssuanceId` для дальнейших операций. Vault создаётся пустым: `VaultCreate` не принимает сумму. Чтобы внести начальные средства, owner делает депозит, как любой LP (шаг 2).
+Сохраняем `vaultId` и `shareMptIssuanceId` для дальнейших операций. Если у owner несколько vault, берём созданный именно этой транзакцией: его `vaultId` — это `LedgerIndex` записи `Vault` в `CreatedNode` метаданных транзакции. Vault создаётся пустым: `VaultCreate` не принимает сумму. Чтобы внести начальные средства, owner делает депозит, как любой LP (шаг 2).
 
 ### 2. LP deposits asset
 
